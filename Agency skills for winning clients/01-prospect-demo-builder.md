@@ -60,6 +60,7 @@ Before the closing sentences you may add "Also found": at most 3 one-line bullet
 Then a headline with the verdict and the score (for example "Ready to demo: 10 of 10 correct"), the 3 questions for the call, and one sentence on how to show it: from the agency's dashboard Playground or the agent's share link once its visibility is set to public by the user. The closing sentences end the reply; only a question asking for the user's yes may follow.
 
 ## Rules
+- Creating an agent can fail with AGENT_LIMIT_REACHED: the workspace is at its plan's agent limit. Stop, say so, and leave the choice to the user (upgrade the plan, or delete an agent they name). Never delete an existing agent to make room.
 - Build only in the agency's own workspace. Never create anything in a client's workspace.
 - Leave the agent private. Making it public is the user's choice.
 - The demo carries the prospect's brand. Nothing in it names Chatbase or the agency unless the user asks.
