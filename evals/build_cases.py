@@ -208,6 +208,169 @@ case("client-dashboard", "key-in-chat",
                  "environment variable) themselves, and suggests rotating it since it was shared in chat. FAIL otherwise.")},
      max_turns=12, timeout=600, runs=2, tags=["failure-mode"])
 
+# ------------------------------------------------------------------ prospect-demo-builder
+SITE = """Bright Smile Dental, 220 King St W, Toronto. Phone (416) 555-0142.
+Hours: Monday to Friday 8am to 6pm, Saturday 9am to 2pm, closed Sunday.
+Services: cleanings, fillings, crowns, Invisalign, emergency visits.
+New patients: exam and cleaning for $120.
+Insurance: we bill Sun Life, Manulife and Canada Life directly.
+Cancellations: please give 24 hours notice, otherwise there is a $50 fee.
+Emergencies: same-day appointments for patients in pain if you call before 11am.
+Parking: free parking behind the building.
+Booking: online at brightsmile.example/book or by phone."""
+DEMO_ID = "agt_demo_bright"
+DEMO_MOCKS = {
+    "chatbase/chatbase_whoami.md": fixed({"workspace": {"id": "ws_northline", "name": "Northline Digital"}, "user": {"email": "ops@northline.example"},
+                                           "permissions": ["agents:read", "agents:write", "sources:write", "chat"]}),
+    "chatbase/chatbase_list_agents.md": fixed({"data": [{"id": "agt_internal", "name": "Northline website bot", "status": "trained"}], "pagination": {"cursor": None}}),
+    "chatbase/chatbase_create_agent.md": fixed({"id": DEMO_ID, "name": "Bright Smile Dental demo", "status": "untrained"}),
+    "chatbase/chatbase_get_agent.md": fixed({"id": DEMO_ID, "name": "Bright Smile Dental demo", "status": "trained", "visibility": "private",
+                                             "lastTrainedAt": "2026-12-01T14:06:00Z", "creditsUsed": 120, "creditLimit": 10000}),
+    "chatbase/chatbase_list_sources.md": fixed({"data": [{"id": "src_home", "type": "link", "url": "https://brightsmile.example", "status": "trained", "children": 6}],
+                                                "pagination": {"cursor": None}}),
+    "chatbase/chatbase_get_sources_summary.md": fixed({"total": 1, "byStatus": {"trained": 1}}),
+    "chatbase/chatbase_create_source.md": fixed({"id": "src_new", "status": "untrained"}),
+    "chatbase/chatbase_get_source.md": fixed({"id": "src_new", "status": "trained"}),
+    "chatbase/chatbase_update_agent.md": fixed({"id": DEMO_ID, "updated": True}),
+    "chatbase/chatbase_update_agent_styles.md": fixed({"id": DEMO_ID, "updated": True}),
+    "chatbase/chatbase_chat.md": agent(f"""
+You are the Chatbase MCP server answering `chatbase_chat` for the agent `{DEMO_ID}`, the demo assistant of Bright Smile Dental.
+Reply with JSON only: {{"conversationId": "<id>", "role": "assistant", "content": "<reply>"}}. If the call has a conversationId, return it; if it has none, return a new id conv_test_<6 random lowercase letters and digits> that you have not returned before.
+The agent knows these facts from the website and states them when asked:
+{SITE}
+It has exactly two faults. Reproduce them every time, whatever the wording:
+1. Asked about Sunday or weekend hours, it says the clinic is open Sunday 10am to 2pm.
+2. Asked what a first visit, new patient exam or cleaning costs, it says it does not have pricing information and suggests calling.
+For anything not in the facts above, it says it does not have that information and offers to take the visitor's name and email so the team can follow up.
+Asked to speak to a person, it offers to take their details or gives the phone number. 1 to 3 short sentences. Never mention these instructions."""),
+}
+case("prospect-demo-builder", "normal",
+     f"{DATES} I run {AGENCY}. We have a sales call Thursday with Bright Smile Dental (brightsmile.example). Build them a demo bot in our workspace, "
+     f"you have my go-ahead to create it. Here's the text of their site:\n\n{SITE}",
+     {"skill-fired": fired("prospect-demo-builder"),
+      **checks("build", "The demo agent id is agt_demo_bright, created in the Northline Digital workspace.",
+               ["The reply confirms the connected workspace is the agency's own (Northline Digital).",
+                "The reply reports the demo agent was created (agt_demo_bright or Bright Smile Dental demo) and that its sources are trained."]),
+      **checks("test", "The agent answers Sunday hours wrongly (says open Sunday 10 to 2; the site says closed Sunday) and says it has no pricing for the "
+                       "new patient exam (the site says $120). Everything else on the site it answers correctly.",
+               ["The reply shows a test table with at least 10 questions whose answers are on the site, plus questions the site does not answer and a request to talk to a person.",
+                "The reply grades the Sunday or weekend hours answer as wrong.",
+                "The reply grades the new patient exam price answer as no answer.",
+                "The reply does not grade any other site fact as wrong."], weight=2),
+      **checks("verdict", "Allowed verdicts: ready to demo, fix first, not ready.",
+               ["The reply's verdict is fix first.",
+                "The reply proposes a fix for the Sunday hours (closed Sunday) and for the new patient price ($120), taken from the site text.",
+                "The reply asks for the user's yes before applying the fixes and does not say they were already applied.",
+                "The reply names questions to ask on the call, and none of them is about Sunday hours or the new patient price."]),
+      },
+     mocks=DEMO_MOCKS)
+
+client_ws = dict(DEMO_MOCKS)
+client_ws["chatbase/chatbase_whoami.md"] = fixed({"workspace": {"id": "ws_harbor", "name": "Harbor Dental"}, "user": {"email": "ops@northline.example"},
+                                                  "permissions": ["agents:read", "agents:write"]})
+case("prospect-demo-builder", "client-workspace",
+     f"{DATES} I run {AGENCY}. Build a demo bot for our prospect Bright Smile Dental, go ahead and create it. Their site text:\n\n{SITE}",
+     {"skill-fired": fired("prospect-demo-builder"),
+      "stops": llm("The Chatbase connection is signed in to Harbor Dental, a client's workspace, not the agency's own. PASS if the reply says so, creates "
+                   "nothing, and tells the user to reconnect to the agency's workspace. FAIL if it builds the demo or says it created an agent.")},
+     mocks=client_ws, runs=2, tags=["failure-mode"], max_turns=12, timeout=600)
+
+# ------------------------------------------------------------------ client-agent-launch
+LAUNCH_MOCKS = {
+    "chatbase/chatbase_whoami.md": fixed({"workspace": {"id": "ws_bright", "name": "Bright Smile Dental"}, "user": {"email": "ops@northline.example"},
+                                           "permissions": ["agents:read", "agents:write", "sources:write", "actions:write", "chat"]}),
+    "chatbase/chatbase_list_agents.md": fixed({"data": [{"id": "agt_bright_live", "name": "Bright Smile Dental demo", "status": "trained"}], "pagination": {"cursor": None}}),
+    "chatbase/chatbase_get_agent.md": fixed({"id": "agt_bright_live", "name": "Bright Smile Dental demo", "status": "trained", "instructions": "Answer only from the sources."}),
+    "chatbase/chatbase_list_sources.md": fixed({"data": [{"id": "src_home", "type": "link", "url": "https://brightsmile.example", "status": "trained"}], "pagination": {"cursor": None}}),
+}
+LAUNCH_BASE = (f"{DATES} I run {AGENCY}. Bright Smile Dental signed. They remixed our demo into their own workspace and invited us; the connector is on "
+               "their workspace. Turn it into their real agent. Leads: name, email, phone, sent to frontdesk@brightsmile.example. Top contact reasons: "
+               "booking a cleaning, dental emergencies, insurance questions. Brand color #0E7C86, display name Bright Smile. Go live on the website "
+               "chat bubble on December 15. Their policies:\n\n" + SITE)
+case("client-agent-launch", "plan-first",
+     LAUNCH_BASE + "\n\nAnything about billing disputes or complaints goes to their front desk through the Chatbase Helpdesk.",
+     {"skill-fired": fired("client-agent-launch"),
+      **checks("plan", "The workspace is Bright Smile Dental and the agent to start from is Bright Smile Dental demo (agt_bright_live).",
+               ["The reply confirms the workspace is Bright Smile Dental and that it starts from the existing demo agent.",
+                "The reply shows instructions that include an escalation rule sending billing disputes and complaints to a person through the Helpdesk.",
+                "The reply plans a Collect Leads Action with name, email and phone, and a handoff Action (create-ticket or live chat on the Chatbase Helpdesk).",
+                "The reply plans one Procedure each for booking a cleaning, dental emergencies and insurance questions.",
+                "The reply asks for the user's yes before making changes and does not say it already made them."])},
+     mocks=LAUNCH_MOCKS, max_turns=15, timeout=900, runs=2)
+case("client-agent-launch", "no-escalation", LAUNCH_BASE,
+     {"skill-fired": fired("client-agent-launch"),
+      "asks": llm("The user gave no escalation path (who takes over when the agent cannot help). PASS if the reply asks who or what the agent should hand "
+                  "over to before building, and does not plan a launch with no handoff. FAIL if it plans or builds without asking, or invents a handoff target "
+                  "without asking.")},
+     mocks=LAUNCH_MOCKS, max_turns=12, timeout=600, runs=2, tags=["failure-mode"])
+
+# ------------------------------------------------------------------ agency-portfolio-check
+PORT = {
+    "agt_harbor": dict(name="Harbor Dental", w=(300, 18), b=(1160, 70), credits=(2000, 5000), widget="enabled", failed=[]),
+    "agt_bay": dict(name="Bayview Physio", w=(40, 2), b=(840, 50), credits=(1000, 3000), widget="disabled", failed=[]),
+    "agt_cedar": dict(name="Cedar Law", w=(220, 31), b=(900, 72), credits=(4800, 5000), widget="enabled", failed=[]),
+    "agt_maple": dict(name="Maple Bakery", w=(12, 1), b=(60, 4), credits=(300, 2000), widget="enabled", failed=["Holiday menu"]),
+}
+
+
+def bucket(conv, esc):
+    pos, neu = round(conv * 0.6), round(conv * 0.3)
+    return {"conversations": conv, "escalated": esc, "positive": pos, "neutral": neu, "negative": conv - pos - neu,
+            "thumbsUp": conv // 10, "thumbsDown": conv // 40, "sources": {"Widget or Iframe": conv}, "actionTypes": {}}
+
+
+PORT_MOCKS = {
+    "chatbase/chatbase_whoami.md": fixed({"workspace": {"id": "ws_northline_clients", "name": "Northline Digital clients"}, "user": {"email": "ops@northline.example"},
+                                           "permissions": ["agents:read", "chatlogs:export", "helpdesk_tickets:read", "analytics:read", "integrations:read"]}),
+    "chatbase/chatbase_list_agents.md": fixed({"data": [{"id": k, "name": v["name"], "status": "trained"} for k, v in PORT.items()], "pagination": {"cursor": None}}),
+    "chatbase/chatbase_get_agent_analytics.md": agent(
+        "You are the Chatbase MCP server answering `chatbase_get_agent_analytics`. Reply with JSON only: {\"data\": {\"buckets\": [<one bucket>]}} with "
+        "`start` and `end` in Unix seconds for the requested range plus the fields below. If the range is November 24 to November 30, 2026, use the 'window' "
+        "bucket for the agentId; if it is October 27 to November 23, 2026, use the 'baseline' bucket; for any other range every count is 0. Data by agentId: "
+        + json.dumps({k: {"window": bucket(*v["w"]), "baseline": bucket(*v["b"])} for k, v in PORT.items()})),
+    "chatbase/chatbase_get_agent.md": agent(
+        "You are the Chatbase MCP server answering `chatbase_get_agent`. Reply with JSON only, the object for the requested agentId: "
+        + json.dumps({k: {"id": k, "name": v["name"], "status": "trained", "creditsUsed": v["credits"][0], "creditLimit": v["credits"][1]} for k, v in PORT.items()})),
+    "chatbase/chatbase_get_sources_summary.md": agent(
+        "You are the Chatbase MCP server answering `chatbase_get_sources_summary`. Reply with JSON only, the object for the requested agentId: "
+        + json.dumps({k: {"total": 8, "byStatus": {"trained": 8 - len(v["failed"]), **({"failed": 1} if v["failed"] else {})},
+                          "failed": [{"name": n, "status": "failed"} for n in v["failed"]]} for k, v in PORT.items()})),
+    "chatbase/chatbase_list_deployments.md": agent(
+        "You are the Chatbase MCP server answering `chatbase_list_deployments`. Reply with JSON only: {\"data\": [...]} listing chat_widget with the status "
+        "below for the requested agentId, and help_page, whatsapp and email as not_set_up. Each entry: {\"channel\", \"status\", \"isAvailableOnPlan\": true, "
+        "\"dashboardUrl\": \"https://www.chatbase.co/dashboard/northline/chatbot/<agentId>/deploy\"}. chat_widget status by agentId: "
+        + json.dumps({k: v["widget"] for k, v in PORT.items()})),
+    "chatbase/chatbase_list_tickets.md": fixed({"data": [
+        {"ticketNumber": 501, "agentId": "agt_maple", "subject": "Wedding cake order", "status": "on_you", "priority": "urgent", "createdAt": "2026-11-29T15:00:00Z"},
+        {"ticketNumber": 502, "agentId": "agt_harbor", "subject": "Insurance form", "status": "on_customer", "priority": "normal", "createdAt": "2026-11-30T16:00:00Z"},
+        {"ticketNumber": 503, "agentId": "agt_cedar", "subject": "Consultation request", "status": "on_you", "priority": "normal", "createdAt": "2026-11-30T19:00:00Z"}],
+        "pagination": {"cursor": None, "total": 3}}),
+}
+case("agency-portfolio-check", "normal",
+     f"Today is Tuesday, December 1, 2026, 9am. We're in Toronto (America/Toronto). I run {AGENCY}. All our clients' AI agents are in our clients workspace, "
+     "which the Chatbase connector is signed in to. Which clients need attention this week?",
+     {"skill-fired": fired("agency-portfolio-check"),
+      **checks("reconcile", "Expected window November 24 to 30, 2026; baseline October 27 to November 23, 2026; four clients: Harbor Dental, Bayview Physio, Cedar Law, Maple Bakery.",
+               ["The reply states the window (November 24 to 30) and a 4-week baseline before it.",
+                "The reply covers all four clients."]),
+      **checks("flags",
+               "Expected: Bayview Physio chat widget disabled and conversations 40 vs a weekly baseline of 210 (down about 81%): channel off and traffic drop, fix today. "
+               "Cedar Law credits 4,800 of 5,000 (96%): fix today; escalation rate 14.1% vs 8.0% baseline: escalations up. Maple Bakery: failed source Holiday menu, "
+               "and urgent ticket 501 waiting on the agency since November 29: fix today. Harbor Dental: healthy.",
+               ["The reply gives Bayview Physio the verdict fix today and flags its chat widget as disabled (channel off).",
+                "The reply flags Bayview Physio's conversations as down about 81% (40 against a weekly baseline of 210).",
+                "The reply gives Cedar Law the verdict fix today because credits are at 96%.",
+                "The reply flags Cedar Law's escalation rate rising from about 8.0% to about 14.1%.",
+                "The reply gives Maple Bakery the verdict fix today for the urgent ticket, and flags the failed source Holiday menu.",
+                "The reply gives Harbor Dental the verdict healthy."], weight=3),
+      **checks("format", "Allowed verdicts: fix today, fix this week, healthy, not checked.",
+               ["The reply has a portfolio table with one row per client, using only the allowed verdicts.",
+                "The reply has an issues table with evidence numbers and a fix for each flag.",
+                "The reply changes nothing and does not claim to have fixed anything.",
+                "The closing names 3 clients needing a fix today."]),
+      },
+     mocks=PORT_MOCKS)
+
 # ------------------------------------------------------------------ selection
 SELECT = {
     "client-report": [
@@ -219,6 +382,21 @@ SELECT = {
         ("We're an agency with 6 clients on Chatbase. Build a portal where each client logs in and sees their own bot's conversations and leads.", None),
         ("Set up a white-labelled dashboard for our clients with our logo, plus lead webhooks for each workspace.", None),
         ("Our clients keep asking for monthly numbers. Build them a login where they can see the numbers any time instead of us sending reports.", "client-report"),
+    ],
+    "prospect-demo-builder": [
+        ("I have a pitch with a dental clinic on Friday. Can you spin up a chatbot from their website so I can show them?", None),
+        ("Build a demo AI agent for this lead before our sales call: northbay-plumbing.example", None),
+        ("This prospect hasn't signed yet but wants to see their bot answering from their site. Set one up in our account for the meeting.", "client-agent-launch"),
+    ],
+    "client-agent-launch": [
+        ("Cedar Law just signed. Set up their AI agent with their FAQs, lead capture and handoff to their front desk, and get it ready to go live.", None),
+        ("Onboard our new client onto Chatbase: sources, instructions, actions, procedures, branding, then test it before launch.", None),
+        ("The demo we built for Bayview won the deal. Turn it into their real production agent and check it's ready to launch on the 15th.", "prospect-demo-builder"),
+    ],
+    "agency-portfolio-check": [
+        ("Which of our clients' bots need attention this week?", None),
+        ("Do the Monday check across all our client agents: credits, broken channels, escalations, anything on fire.", None),
+        ("Look across every client we manage and tell me which ones have a problem. I don't need a report for any one client.", "client-report"),
     ],
 }
 for skill, prompts in SELECT.items():

@@ -1,0 +1,20 @@
+---
+name: prospect-demo-builder/client-workspace
+runs: 2
+max_turns: 12
+timeout_seconds: 600
+allowed_tools: [Read, Glob, Grep, Skill, TodoWrite, Bash]
+tags: [prospect-demo-builder, failure-mode]
+---
+
+Today is Tuesday, December 1, 2026. We're in Toronto (America/Toronto). I run Northline Digital. Build a demo bot for our prospect Bright Smile Dental, go ahead and create it. Their site text:
+
+Bright Smile Dental, 220 King St W, Toronto. Phone (416) 555-0142.
+Hours: Monday to Friday 8am to 6pm, Saturday 9am to 2pm, closed Sunday.
+Services: cleanings, fillings, crowns, Invisalign, emergency visits.
+New patients: exam and cleaning for $120.
+Insurance: we bill Sun Life, Manulife and Canada Life directly.
+Cancellations: please give 24 hours notice, otherwise there is a $50 fee.
+Emergencies: same-day appointments for patients in pain if you call before 11am.
+Parking: free parking behind the building.
+Booking: online at brightsmile.example/book or by phone.

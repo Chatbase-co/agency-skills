@@ -72,7 +72,7 @@ If an answer is missing, use the stated default and list it in the plan. Never i
 | Helpdesk | `GET /helpdesk/tickets`; one ticket with `GET /helpdesk/tickets/{ticketNumber}` and `/messages`. |
 | Agent health | `GET` the agent, `/sources/summary`, `/sources`, `/actions`. |
 
-7. Edit screens: a left sidebar with Playground, Build (Instructions, Data Sources, Actions, Procedures, Voice), Activity (Conversations, Leads, Collected data), Analytics, Helpdesk, Deploy (Chat Bubble) and "Ask <agency>". The group holding the current page starts open.
+7. Edit screens: lay the app out like the Chatbase dashboard so clients find things where they expect: a left sidebar with Playground, Build (Instructions, Data Sources, Actions, Procedures, Voice), Activity (Conversations, Leads, Collected data), Analytics (Chats, Topics, Sentiment), Helpdesk, Deploy (Chat Bubble) and "Ask <agency>". Groups collapse, and the group holding the current page starts open. Use the zinc palette, Inter for body text, 10 px radius cards with 1 px `#E4E4E7` borders, and black primary buttons; the agency's accent color marks the brand, never whole surfaces.
 
 | Screen | Read | Write | Fields |
 | --- | --- | --- | --- |
@@ -83,6 +83,7 @@ If an answer is missing, use the stated default and list it in the plan. Never i
 | Procedures | `GET /procedures` | `POST`, `PATCH`, `DELETE` | `name`, `trigger`, `steps` |
 | Helpdesk | ticket and `/messages` | `PATCH` the ticket, `POST …/messages` | `statusCategory`, `priority`, `assigneeEmail`; replies as the client's `supportEmail` |
 | Voice | `GET` the agent (`voiceSettings`) | `PUT` the agent | voice, `allowInterruptions`, `recordings`, `maxCallDurationSeconds` |
+| Collected data, Topics, Sentiment | `GET /collected-data`; topics from `GET /conversations/search`; sentiment from `GET /analytics` | none | Read-only pages under Activity and Analytics |
 | Playground | none | `POST /chat` | `message`, `conversationId`. Hide these API chats from Conversations by filtering out source API, or tell the client. |
 
    Every write goes through `writeChatbase(user, clientSlug, op)`, with `user` from the session cookie. In order: role check (`editor` or `agency`, else 403); `agentId` belongs to the client (else 403); source edits and deletes need `confirm: true` from a confirmation dialog (else 400), and the dashboard keeps its own copy of text it writes; an audit row (user, client, operation, target, before and after where small, time, `x-request-id`), shown to clients in plain words ("Priya deleted the Data Source Insurance FAQ"); then invalidate the reads it touched.

@@ -33,7 +33,7 @@ Each skill is a plain Markdown file with written rules, so it runs the same way 
 
 Download everything: [all-agency-skills.zip](all-agency-skills.zip).
 
-**3. Ask:** "write Harbor Dental's November report", "how did our client's bot do last month", "build a dashboard our clients can log in to".
+**3. Ask:** "build a demo bot for this prospect", "get our new client live by the 15th", "which clients need attention this week", "write Harbor Dental's November report", "build a dashboard our clients can log in to".
 
 ---
 
@@ -41,7 +41,10 @@ Download everything: [all-agency-skills.zip](all-agency-skills.zip).
 
 | Area | Skill | What it does |
 |------|-------|--------------|
+| Winning clients | prospect-demo-builder | Builds a demo AI agent from a prospect's website in your workspace, with their logo and color, tests it with questions from their site, and tells you which questions are safe to ask on the sales call. |
+| Launching client agents | client-agent-launch | Takes a signed client to a live agent: sources, instructions with escalation rules, lead capture and handoff, Procedures for their top contact reasons, branding, a 20-question launch test with a pass bar, and a go-live checklist. |
 | Running client accounts | client-report | A monthly report on one client's AI agent: conversations, escalations, sentiment, leads and agent health against the previous period, where escalations came from, and up to three fixes. Read-only. |
+| Running client accounts | agency-portfolio-check | A weekly check across every client's AI agent: credits running out, channels switched off, traffic drops, rising escalations, failed sources and urgent tickets left waiting, each against that client's own last four weeks. Read-only. |
 | Client dashboards | client-dashboard | Builds a white-label dashboard your clients log in to: their conversations, leads, tickets and analytics, plus the changes they can make themselves (instructions, Data Sources, Actions, Chat Bubble), with role checks, an audit log and lead webhooks. |
 
 Each skill is in `skills/<name>/SKILL.md`. The same files, numbered and grouped by area, are in the `Agency skills for …` folders. The rules every skill follows are in [SKILL-STANDARD.md](SKILL-STANDARD.md).
@@ -58,7 +61,7 @@ For an in-house support team's own work (AI resolution audits, help center gaps,
 
 **Does it work across many clients?** Yes, one client at a time. Each run checks it is connected to the right client's workspace first, and never puts two clients' numbers in one table.
 
-**Will a skill change a client's AI agent?** client-report never does. client-dashboard builds code in a folder you approve and tests writes against a local fake API, never a client's real workspace.
+**Will a skill change a client's AI agent?** client-report and agency-portfolio-check never do. prospect-demo-builder builds only in your own workspace. client-agent-launch shows every change in full and waits for your yes, and never switches a channel on. client-dashboard builds code in a folder you approve and tests writes against a local fake API, never a client's real workspace.
 
 **Can I change a threshold?** Yes, edit the number in the SKILL.md.
 
