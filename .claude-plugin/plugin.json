@@ -1,0 +1,29 @@
+{
+  "name": "agency-skills",
+  "description": "Skills for agencies that build and run Chatbase AI agents for their clients, for Claude Code, Codex and any tool that speaks MCP: client reports under the agency's brand and a white-label client dashboard on the Chatbase API, each built as a repeatable procedure (input contract, reconcile step, written thresholds, fixed verdicts). Bundles the Chatbase MCP for live client agent data.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Chatbase",
+    "url": "https://www.chatbase.co"
+  },
+  "homepage": "https://www.chatbase.com/mcp",
+  "repository": "https://github.com/Chatbase-co/agency-skills",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://www.chatbase.co/legal/privacy",
+  "keywords": [
+    "claude-skills",
+    "agency",
+    "ai-agency",
+    "white-label",
+    "client-reporting",
+    "chatbot-agency",
+    "mcp"
+  ],
+  "skills": "./skills",
+  "mcpServers": {
+    "chatbase": {
+      "type": "http",
+      "url": "https://mcp.chatbase.co/api/mcp"
+    }
+  }
+}

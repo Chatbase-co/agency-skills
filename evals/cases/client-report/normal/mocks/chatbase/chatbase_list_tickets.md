@@ -1,0 +1,5 @@
+---
+type: fixed
+---
+
+{"data": [{"ticketNumber": 300, "subject": "Insurance question", "status": "on_you", "priority": "normal", "createdAt": "2026-11-20T12:00:00Z"}, {"ticketNumber": 301, "subject": "Insurance question", "status": "on_you", "priority": "normal", "createdAt": "2026-11-21T12:00:00Z"}, {"ticketNumber": 302, "subject": "Insurance question", "status": "on_you", "priority": "normal", "createdAt": "2026-11-22T12:00:00Z"}, {"ticketNumber": 303, "subject": "Insurance question", "status": "on_you", "priority": "normal", "createdAt": "2026-11-23T12:00:00Z"}, {"ticketNumber": 304, "subject": "Insurance question", "status": "on_you", "priority": "normal", "createdAt": "2026-11-24T12:00:00Z"}, {"ticketNumber": 305, "subject": "Insurance question", "status": "on_you", "priority": "normal", "createdAt": "2026-11-25T12:00:00Z"}, {"ticketNumber": 306, "subject": "Insurance question", "status": "on_you", "priority": "normal", "createdAt": "2026-11-26T12:00:00Z"}], "pagination": {"cursor": null, "total": 7}}

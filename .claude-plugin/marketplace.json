@@ -1,0 +1,15 @@
+{
+  "name": "chatbase-agency",
+  "description": "Chatbase agency skills: free skills for agencies that build and run AI agents for their clients.",
+  "owner": {
+    "name": "Chatbase",
+    "url": "https://www.chatbase.co"
+  },
+  "plugins": [
+    {
+      "name": "agency-skills",
+      "source": "./",
+      "description": "Skills for agencies that build and run Chatbase AI agents for their clients: client reports under the agency's brand and a white-label client dashboard on the Chatbase API. Bundles the Chatbase MCP."
+    }
+  ]
+}

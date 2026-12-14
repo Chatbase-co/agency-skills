@@ -1,0 +1,3 @@
+number	name	area	brief (what it does | Not for: neighbour)
+01	client-report	running client accounts	Monthly report on one client's AI agent against the previous period, under the agency's brand, read-only through the Chatbase MCP | Not for: weekly-support-report (in-house team), client-dashboard (hosted app)
+02	client-dashboard	client dashboards	Builds a white-label Next.js dashboard clients log in to: panels, role-checked edits, lead webhooks, hand-over checks | Not for: client-report (one-off report)
