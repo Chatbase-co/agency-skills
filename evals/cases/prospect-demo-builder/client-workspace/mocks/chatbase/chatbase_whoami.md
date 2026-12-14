@@ -2,4 +2,4 @@
 type: fixed
 ---
 
-{"workspace": {"id": "ws_harbor", "name": "Harbor Dental"}, "user": {"email": "ops@northline.example"}, "permissions": ["agents:read", "agents:write"]}
+{"workspace": {"id": "ws_harbor"}, "user": {"email": "ops@northline.example"}, "permissions": ["agents:read", "agents:write"]}

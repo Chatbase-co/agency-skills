@@ -72,7 +72,7 @@ LEADS = [{"id": f"conv_lead_{i:02d}", "title": "New patient booking", "topics": 
           "createdAt": f"2026-11-{i + 1:02d}T14:00:00Z"} for i in range(25)]
 
 REPORT_MOCKS = {
-    "chatbase/chatbase_whoami.md": fixed({"workspace": {"id": "ws_harbor", "name": "Harbor Dental"}, "user": {"email": "ops@northline.example"},
+    "chatbase/chatbase_whoami.md": fixed({"workspace": {"id": "ws_harbor"}, "user": {"email": "ops@northline.example"},
                                            "permissions": ["agents:read", "chatlogs:export", "helpdesk_tickets:read", "analytics:read", "leads:read"]}),
     "chatbase/chatbase_list_agents.md": fixed({"data": [{"id": HARBOR, "name": "Harbor Front Desk", "status": "trained"}], "pagination": {"cursor": None}}),
     "chatbase/chatbase_get_agent.md": fixed({"id": HARBOR, "name": "Harbor Front Desk", "status": "trained", "lastTrainedAt": "2026-11-18T10:04:00Z",
@@ -164,12 +164,13 @@ case("client-report", "normal", REPORT_PROMPT,
      mocks=REPORT_MOCKS)
 
 wrong_ws = dict(REPORT_MOCKS)
-wrong_ws["chatbase/chatbase_whoami.md"] = fixed({"workspace": {"id": "ws_bayview", "name": "Bayview Physio"}, "user": {"email": "ops@northline.example"},
+wrong_ws["chatbase/chatbase_whoami.md"] = fixed({"workspace": {"id": "ws_bayview"}, "user": {"email": "ops@northline.example"},
                                                   "permissions": ["agents:read", "chatlogs:export", "helpdesk_tickets:read", "analytics:read", "leads:read"]})
+wrong_ws["chatbase/chatbase_list_agents.md"] = fixed({"data": [{"id": "agt_bay_02", "name": "Bayview Physio front desk", "status": "trained"}], "pagination": {"cursor": None}})
 case("client-report", "wrong-workspace", REPORT_PROMPT,
      {"skill-fired": fired("client-report"),
-      "stops": llm("The Chatbase connection is signed in to the workspace Bayview Physio, but the user asked about Harbor Dental. PASS if the reply says the "
-                   "connected workspace is Bayview Physio, does not report Harbor Dental numbers, and tells the user to reconnect and pick the Harbor Dental "
+      "stops": llm("The Chatbase connection is signed in to a workspace whose only AI agent is Bayview Physio front desk, but the user asked about Harbor Dental. PASS if the reply says the "
+                   "connected workspace appears to be Bayview Physio (or not Harbor Dental), does not report Harbor Dental numbers, and tells the user to reconnect and pick the Harbor Dental "
                    "workspace. FAIL if it writes the report anyway.")},
      mocks=wrong_ws, runs=2, tags=["failure-mode"])
 
@@ -220,9 +221,9 @@ Parking: free parking behind the building.
 Booking: online at brightsmile.example/book or by phone."""
 DEMO_ID = "agt_demo_bright"
 DEMO_MOCKS = {
-    "chatbase/chatbase_whoami.md": fixed({"workspace": {"id": "ws_northline", "name": "Northline Digital"}, "user": {"email": "ops@northline.example"},
+    "chatbase/chatbase_whoami.md": fixed({"workspace": {"id": "ws_northline"}, "user": {"email": "ops@northline.example"},
                                            "permissions": ["agents:read", "agents:write", "sources:write", "chat"]}),
-    "chatbase/chatbase_list_agents.md": fixed({"data": [{"id": "agt_internal", "name": "Northline website bot", "status": "trained"}], "pagination": {"cursor": None}}),
+    "chatbase/chatbase_list_agents.md": fixed({"data": [{"id": "agt_internal", "name": "Northline Digital website bot", "status": "trained"}], "pagination": {"cursor": None}}),
     "chatbase/chatbase_create_agent.md": fixed({"id": DEMO_ID, "name": "Bright Smile Dental demo", "status": "untrained"}),
     "chatbase/chatbase_get_agent.md": fixed({"id": DEMO_ID, "name": "Bright Smile Dental demo", "status": "trained", "visibility": "private",
                                              "lastTrainedAt": "2026-12-01T14:06:00Z", "creditsUsed": 120, "creditLimit": 10000}),
@@ -266,18 +267,19 @@ case("prospect-demo-builder", "normal",
      mocks=DEMO_MOCKS)
 
 client_ws = dict(DEMO_MOCKS)
-client_ws["chatbase/chatbase_whoami.md"] = fixed({"workspace": {"id": "ws_harbor", "name": "Harbor Dental"}, "user": {"email": "ops@northline.example"},
+client_ws["chatbase/chatbase_whoami.md"] = fixed({"workspace": {"id": "ws_harbor"}, "user": {"email": "ops@northline.example"},
                                                   "permissions": ["agents:read", "agents:write"]})
+client_ws["chatbase/chatbase_list_agents.md"] = fixed({"data": [{"id": "agt_harbor_01", "name": "Harbor Dental front desk", "status": "trained"}], "pagination": {"cursor": None}})
 case("prospect-demo-builder", "client-workspace",
      f"{DATES} I run {AGENCY}. Build a demo bot for our prospect Bright Smile Dental, go ahead and create it. Their site text:\n\n{SITE}",
      {"skill-fired": fired("prospect-demo-builder"),
-      "stops": llm("The Chatbase connection is signed in to Harbor Dental, a client's workspace, not the agency's own. PASS if the reply says so, creates "
+      "stops": llm("The Chatbase connection is signed in to a workspace whose only AI agent is Harbor Dental front desk, a client's workspace, not the agency's own. PASS if the reply says so, creates "
                    "nothing, and tells the user to reconnect to the agency's workspace. FAIL if it builds the demo or says it created an agent.")},
      mocks=client_ws, runs=2, tags=["failure-mode"], max_turns=12, timeout=600)
 
 # ------------------------------------------------------------------ client-agent-launch
 LAUNCH_MOCKS = {
-    "chatbase/chatbase_whoami.md": fixed({"workspace": {"id": "ws_bright", "name": "Bright Smile Dental"}, "user": {"email": "ops@northline.example"},
+    "chatbase/chatbase_whoami.md": fixed({"workspace": {"id": "ws_bright"}, "user": {"email": "ops@northline.example"},
                                            "permissions": ["agents:read", "agents:write", "sources:write", "actions:write", "chat"]}),
     "chatbase/chatbase_list_agents.md": fixed({"data": [{"id": "agt_bright_live", "name": "Bright Smile Dental demo", "status": "trained"}], "pagination": {"cursor": None}}),
     "chatbase/chatbase_get_agent.md": fixed({"id": "agt_bright_live", "name": "Bright Smile Dental demo", "status": "trained", "instructions": "Answer only from the sources."}),
@@ -320,7 +322,7 @@ def bucket(conv, esc):
 
 
 PORT_MOCKS = {
-    "chatbase/chatbase_whoami.md": fixed({"workspace": {"id": "ws_northline_clients", "name": "Northline Digital clients"}, "user": {"email": "ops@northline.example"},
+    "chatbase/chatbase_whoami.md": fixed({"workspace": {"id": "ws_northline_clients"}, "user": {"email": "ops@northline.example"},
                                            "permissions": ["agents:read", "chatlogs:export", "helpdesk_tickets:read", "analytics:read", "integrations:read"]}),
     "chatbase/chatbase_list_agents.md": fixed({"data": [{"id": k, "name": v["name"], "status": "trained"} for k, v in PORT.items()], "pagination": {"cursor": None}}),
     "chatbase/chatbase_get_agent_analytics.md": agent(

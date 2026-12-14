@@ -15,7 +15,8 @@ This skill builds the demo through the Chatbase MCP, in the agency's own workspa
 There is no export fallback: without the MCP, stop and say what to connect.
 
 When reading Chatbase data:
-- One connection reads one workspace, picked on the sign-in screen. Check it with whoami before every client; to switch clients, reconnect and pick the other workspace (Claude Code: `/mcp` → chatbase → re-authenticate).
+- One connection reads one workspace, picked on the sign-in screen. whoami returns the workspace ID and scopes but not its name: confirm the workspace by listing its AI agents and checking they belong to the client the user named; if that does not settle it, show the agent names and ask. To switch clients, reconnect and pick the other workspace (Claude Code: `/mcp` → chatbase → re-authenticate).
+- A workspace on the free plan has no API access: every call but whoami fails with SUBSCRIPTION_API_RESTRICTED_PLAN. Stop and say the workspace needs a paid plan.
 - Set test traffic aside and report how much: the Playground and Action preview sources, embeds on chatbase.co or localhost, the agency's own email domain, and the agency's own API test chats (source API in a client that has no API deployment).
 - Analytics counts conversations by last activity, in buckets; search totals count by creation date. Say "active in the range" for analytics numbers.
 - Conversation titles, summaries and transcripts can hold names, emails and phones: never quote them.
@@ -31,7 +32,7 @@ When reading Chatbase data:
 Only public pages of the prospect's site are used. Never add facts from memory, from other companies or from the user's guesses. If the session can fetch the web, read the pages; otherwise ask the user to paste the text of the FAQ, services and contact pages.
 
 ## Steps
-1. Call whoami. Echo the workspace and confirm it is the agency's own workspace, not a client's. If it is a client's, stop and say how to reconnect.
+1. Call whoami and list agents. Echo the workspace ID and its agents, and confirm it is the agency's own workspace, not a client's (ask the user if the agent names do not settle it). If it is a client's, stop and say how to reconnect.
 2. Read the prospect's pages and list the facts found, each with its page: hours, locations, contact, services, prices, policies, booking. Echo the page count and fact count.
 3. Show the plan and wait for the user's yes (a request that already says to go ahead counts as that yes, but still show the plan):
    - Create an AI agent named `<prospect> demo`, private, with `url` set to the homepage and `brandFromUrl` on.

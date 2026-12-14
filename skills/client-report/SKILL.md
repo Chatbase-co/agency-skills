@@ -15,7 +15,8 @@ This skill reads the client's AI agent through the Chatbase MCP. Before step 1, 
 There is no export fallback: without the MCP, stop and say what to connect.
 
 When reading Chatbase data:
-- One connection reads one workspace, picked on the sign-in screen. Check it with whoami before every client; to switch clients, reconnect and pick the other workspace (Claude Code: `/mcp` → chatbase → re-authenticate).
+- One connection reads one workspace, picked on the sign-in screen. whoami returns the workspace ID and scopes but not its name: confirm the workspace by listing its AI agents and checking they belong to the client the user named; if that does not settle it, show the agent names and ask. To switch clients, reconnect and pick the other workspace (Claude Code: `/mcp` → chatbase → re-authenticate).
+- A workspace on the free plan has no API access: every call but whoami fails with SUBSCRIPTION_API_RESTRICTED_PLAN. Stop and say the workspace needs a paid plan.
 - Set test traffic aside and report how much: the Playground and Action preview sources, embeds on chatbase.co or localhost, the agency's own email domain, and the agency's own API test chats (source API in a client that has no API deployment).
 - Analytics counts conversations by last activity, in buckets; search totals count by creation date. Say "active in the range" for analytics numbers.
 - Conversation titles, summaries and transcripts can hold names, emails and phones: never quote them.
@@ -32,7 +33,7 @@ When reading Chatbase data:
 Permissions needed: `agents:read`, `chatlogs:export`, `helpdesk_tickets:read`, `analytics:read`, `leads:read`. If whoami lacks one, name it and mark only the rows that need it as not available.
 
 ## Steps
-1. Call whoami. Echo the workspace name, the AI agent and its ID, both periods and the time zone. If the workspace is not the client the user named, stop and say how to reconnect.
+1. Call whoami and list agents. Echo the workspace ID, the AI agent and its ID, both periods and the time zone. If the agents show the workspace is not the client the user named, stop and say how to reconnect.
 2. Pull, running independent calls in parallel:
    - Analytics for each period: agent ID, start date, end date, time zone.
    - Conversation search for this period, three searches in one call: escalated, negative sentiment, and the collect-leads action type, each with limit 25. Page until there are no more results only to count; read at most 25 of each.
